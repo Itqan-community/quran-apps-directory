@@ -89,6 +89,22 @@ const STYLE = `
           margin-top: 5px;
         }
 
+        /* Logo plate: email clients can't recolor dark SVGs via CSS filters,
+           so the dark logo sits on a white rounded plate for contrast. */
+        .email-header .logo-plate {
+          display: inline-block;
+          background-color: #ffffff;
+          border-radius: 8px;
+          padding: 10px 16px;
+          margin-bottom: 12px;
+        }
+
+        .email-header .logo-plate img {
+          display: block;
+          width: 160px;
+          height: auto;
+        }
+
         /* Body */
         .email-body {
           padding: 30px 20px;
@@ -118,6 +134,11 @@ const STYLE = `
         .info-box.success {
           border-left-color: #52c41a;
           background-color: #f6ffed;
+        }
+
+        .info-box.info {
+          border-left-color: #1890ff;
+          background-color: #e6f4ff;
         }
 
         .info-box.warning {
@@ -214,6 +235,9 @@ function baseTemplate(title: string, bodyHtml: string): string {
   <body>
     <div class="email-container">
       <div class="email-header">
+        <div class="logo-plate">
+          <img src="${url}/images/logo.svg" alt="Quran Apps Directory" width="160" />
+        </div>
         <h1>Quran Apps Directory</h1>
         <div class="subtitle">دليل تطبيقات القرآن</div>
       </div>
@@ -355,6 +379,92 @@ function approvedBodyHtml(sub: EmailSubmission): string {
 
         <p>
             جزاكم الله خيراً على مساهمتكم!
+        </p>
+    </div>
+</div>`;
+}
+
+/** The submitted app is already listed in the directory — close, don't duplicate. */
+function publishedBodyHtml(sub: EmailSubmission): string {
+  const listing = appUrl(sub);
+  return `
+<!-- English Section -->
+<div class="greeting">
+    Assalamu Alaikum ${esc(sub.submitterName)},
+</div>
+
+<div class="content">
+    <p>
+        Thank you for submitting <strong>${esc(sub.appNameEn)}</strong> to the Quran Apps Directory.
+    </p>
+
+    <div class="info-box info">
+        <strong>Submission Closed — App Already Published</strong>
+        <p>
+            During our review, we found that <strong>${esc(sub.appNameEn)}</strong> is
+            already listed and live in the Quran Apps Directory. Rather than
+            approving a duplicate entry, we have linked your submission to the
+            existing listing and marked it as <strong>published</strong>.
+        </p>
+    </div>
+
+    <p>
+        No further action is needed from you — your submission cycle is
+        complete, and the app remains discoverable by users looking for
+        Quranic applications.
+    </p>
+
+    <p>
+        <a href="${listing}" class="button">View Your App Listing</a>
+    </p>
+
+    <p>
+        If any details on the listing need updating (descriptions, screenshots, links),
+        please don't hesitate to contact us.
+    </p>
+
+    <p style="margin-top: 20px; font-size: 14px; color: #666;">
+        Tracking ID: ${esc(sub.trackingId)}
+    </p>
+</div>
+
+<!-- Arabic Section -->
+<div class="arabic-section">
+    <div class="greeting">
+        السلام عليكم ${esc(sub.submitterName)}،
+    </div>
+
+    <div class="content">
+        <p>
+            شكراً لإرسالكم <strong>${esc(sub.appNameAr)}</strong> إلى دليل تطبيقات القرآن.
+        </p>
+
+        <div class="info-box info">
+            <strong>تم إغلاق الطلب — التطبيق منشور مسبقاً</strong>
+            <p>
+                أثناء المراجعة، وجدنا أن تطبيقكم <strong>${esc(sub.appNameAr)}</strong> مدرج
+                بالفعل ومتاح في دليل تطبيقات القرآن. ولتجنّب تكرار القوائم،
+                قمنا بربط طلبكم بالقائمة الحالية وتحديد حالته
+                <strong>منشورة</strong>.
+            </p>
+        </div>
+
+        <p>
+            لا داعي لأي إجراء إضافي من جانبكم — قد اكتملت دورة طلبكم،
+            ويظل التطبيق متاحاً للمستخدمين الباحثين عن تطبيقات القرآن الكريم.
+        </p>
+
+        <p>
+            <a href="${listing}" class="button">عرض صفحة التطبيق</a>
+        </p>
+
+        <p>
+            إذا أردتم تحديث أي تفاصيل في القائمة (الوصف، الصور، الروابط)،
+            فلا تترددوا في التواصل معنا.
+        </p>
+
+        <p style="margin-top: 20px; font-size: 14px; color: #666;">
+            رقم التتبع: ${esc(sub.trackingId)}
         </p>
     </div>
 </div>`;
@@ -712,6 +822,16 @@ export async function sendSubmissionApproved(sub: EmailSubmission): Promise<void
   const subject = `Approved: ${sub.appNameEn} is now listed!`;
   const html = baseTemplate(`Approved: ${sub.appNameEn}`, approvedBodyHtml(sub));
   return sendMail({ to: sub.submitterEmail, subject, html });
+}
+
+/** Sender of the already-published email; `transport` is injectable for tests. */
+export async function sendSubmissionPublished(
+  sub: EmailSubmission,
+  transport?: MailTransport,
+): Promise<void> {
+  const subject = `Already Published: ${sub.appNameEn} (${sub.trackingId})`;
+  const html = baseTemplate(`Already Published: ${sub.appNameEn}`, publishedBodyHtml(sub));
+  return sendMail({ to: sub.submitterEmail, subject, html }, transport);
 }
 
 export async function sendSubmissionRejected(sub: EmailSubmission, reason: string): Promise<void> {

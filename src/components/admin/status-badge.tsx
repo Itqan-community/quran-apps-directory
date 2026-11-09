@@ -5,6 +5,7 @@ const SUBMISSION_STATUSES: Record<string, { label: string; color: string }> = {
   under_review: { label: "قيد المراجعة", color: "bg-blue-500" },
   info_requested: { label: "طلب معلومات", color: "bg-purple-500" },
   approved: { label: "تمت الموافقة", color: "bg-green-600" },
+  published: { label: "منشور مسبقاً", color: "bg-cyan-600" },
   rejected: { label: "مرفوض", color: "bg-red-500" },
 };
 

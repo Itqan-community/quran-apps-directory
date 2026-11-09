@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/admin/ui";
 import { notFound } from "next/navigation";
 import type { SubmissionDetail } from "@/lib/repo/admin";
-import { getAllCategories, getSubmissionDetail } from "@/lib/repo/admin";
+import { getAllCategories, getSubmissionDetail, listLinkableApps } from "@/lib/repo/admin";
 import { SubmissionEditLauncher } from "@/components/admin/submission-edit-form";
 import StatusBadge from "@/components/admin/status-badge";
 import SubmissionActions, { AdminNotesEditor } from "@/components/admin/submission-actions";
@@ -48,12 +48,19 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
   ]);
   if (!detail) notFound();
 
+  // Cheap single-column list; only fetched in full for open submissions,
+  // empty for terminal ones where the picker is never rendered.
+  const linkableApps = detail.createdApp || ["approved", "published", "rejected"].includes(detail.status)
+    ? []
+    : await listLinkableApps();
+
   return (
     <div className="flex flex-col gap-4">
       <SubmissionActions
         submissionId={detail.id}
         status={detail.status}
         hasCreatedApp={detail.createdApp !== null}
+        linkableApps={linkableApps}
       />
       <SubmissionEditLauncher detail={detail} categories={allCategories} />
       <TrackingSection detail={detail} />

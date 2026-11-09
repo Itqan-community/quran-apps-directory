@@ -32,6 +32,13 @@ const STATUS_ICONS: Record<string, ReactNode> = {
       <path d="m8 12 3 3 5-5" />
     </svg>
   ),
+  published: (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  ),
   rejected: (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
       <circle cx="12" cy="12" r="10" />
@@ -54,6 +61,7 @@ function StatusTag({
     under_review: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400",
     info_requested: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400",
     approved: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400",
+    published: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-400",
     rejected: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400",
   };
   return (
@@ -88,6 +96,7 @@ export default async function TrackResults({
     under_review: t("status.under_review"),
     info_requested: t("status.info_requested"),
     approved: t("status.approved"),
+    published: t("status.published"),
     rejected: t("status.rejected"),
   };
 

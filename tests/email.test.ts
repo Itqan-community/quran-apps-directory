@@ -6,6 +6,7 @@ import {
   sendSubmissionReceived,
   sendAdminNewSubmission,
   sendAll,
+  sendSubmissionPublished,
   type EmailSubmission,
 } from "@/lib/services/email";
 
@@ -123,5 +124,53 @@ describe("sendAdminNewSubmission", () => {
     expect(out).not.toContain("/en/app/some_app_99");
     expect(out).not.toContain("Review in Admin Panel");
     expect(out).toContain("View Public Tracking");
+  });
+});
+
+describe("sendSubmissionPublished", () => {
+  const publishedSub: EmailSubmission = {
+    ...sub,
+    trackingId: "QAD-PUB77",
+    createdAppSlug: "test-app",
+    createdAppId: 42,
+  };
+
+  it("sends the already-published email through the transport", async () => {
+    stubConsoleBackend();
+    vi.stubEnv("SMTP_HOST", "smtp.example.com");
+    const sendMail = vi.fn().mockResolvedValue({});
+    const transport = { sendMail } as unknown as Transporter;
+
+    await sendSubmissionPublished(publishedSub, transport);
+
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const mail = sendMail.mock.calls[0][0] as { to: string; subject: string; html: string };
+    expect(mail.to).toBe("ahmed@test.dev");
+    expect(mail.subject).toBe("Already Published: Test App (QAD-PUB77)");
+    expect(mail.html).toContain("Already Published");
+    expect(mail.html).toContain("http://localhost:3000/en/app/test-app_42");
+    expect(mail.html).toContain("السلام عليكم Ahmed");
+  });
+
+  it("labels the submission as already live, not newly created", async () => {
+    stubConsoleBackend();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await sendSubmissionPublished(publishedSub);
+
+    const out = log.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(out).toContain("Already Published: Test App (QAD-PUB77)");
+    expect(out).toContain("already listed");
+    expect(out).not.toContain("has been approved and is now live");
+  });
+
+  it("includes the logo from the site URL", async () => {
+    stubConsoleBackend();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await sendSubmissionPublished(publishedSub);
+
+    const out = log.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(out).toContain("http://localhost:3000/images/logo.svg");
   });
 });

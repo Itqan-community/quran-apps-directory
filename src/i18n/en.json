@@ -416,6 +416,7 @@
       "under_review": "Under Review",
       "info_requested": "More Info Requested",
       "approved": "Approved",
+      "published": "Already Published",
       "rejected": "Rejected"
     }
   },

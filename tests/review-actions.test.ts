@@ -20,6 +20,7 @@ import {
   rejectSubmission,
   requestInfo,
   markUnderReview,
+  markSubmissionPublished,
   saveAdminNotes,
 } from "@/lib/actions/admin-submissions";
 import { revalidateTag } from "next/cache";
@@ -167,6 +168,13 @@ beforeAll(async () => {
   });
   await submissionSeed({ tracking: `${P}H`, status: "pending", nameEn: "Alpha  One", nameAr: "ت:ألفا واحد ثانية" });
   await submissionSeed({ tracking: `${P}I`, status: "pending", nameEn: "T:Rev5 Dup Name", nameAr: "ت:مكرر جديد" });
+
+  // Fixtures for markSubmissionPublished: one open, one rejected, one already
+  // approved-with-app, plus a pending row for the unknown-app guard test.
+  await submissionSeed({ tracking: `${P}N`, status: "pending", nameEn: "T:Rev5 Sub N", nameAr: "ت:ن" });
+  await submissionSeed({ tracking: `${P}K`, status: "rejected", nameEn: "T:Rev5 Sub K", nameAr: "ت:ظ", rejection: "old" });
+  await submissionSeed({ tracking: `${P}L`, status: "approved", nameEn: "T:Rev5 Sub L", nameAr: "ت:ع", createdApp: estAppId });
+  await submissionSeed({ tracking: `${P}M`, status: "pending", nameEn: "T:Rev5 Sub M", nameAr: "ت:غ" });
 
   const [f] = await sql`SELECT id FROM app_submissions WHERE tracking_id = ${`${P}F`}`;
   await sql`INSERT INTO app_submissions_categories (appsubmission_id, category_id) VALUES (${Number(f.id)}, ${catId})`;
@@ -463,5 +471,81 @@ describe("approveSubmission", () => {
     stubR2();
     const res = await approveSubmission(999999999);
     expect(res).toEqual({ ok: false, error: "not_found", message: expect.any(String) });
+  });
+});
+
+describe("markSubmissionPublished", () => {
+  it("pending → published: links the existing app, updates the row, writes the log, revalidates submissions", async () => {
+    stubConsoleBackend();
+    const log = spyConsole();
+    const id = await subId(`${P}N`);
+    const beforeLogs = await logsOf(`${P}N`);
+
+    const res = await markSubmissionPublished(id, estAppId);
+    expect(res).toEqual({ ok: true });
+
+    const [row] = await sql`
+      SELECT status, created_app_id, reviewed_by_id, reviewed_at
+      FROM app_submissions WHERE id = ${id}`;
+    expect(row.status).toBe("published");
+    expect(Number(row.created_app_id)).toBe(estAppId);
+    expect(Number(row.reviewed_by_id)).toBe(1);
+    expect(row.reviewed_at).not.toBeNull();
+
+    const logs = await logsOf(`${P}N`);
+    expect(logs).toHaveLength(beforeLogs.length + 1);
+    const [logRow] = logs;
+    expect(logRow.from_status).toBe("pending");
+    expect(logRow.to_status).toBe("published");
+    expect(logRow.notes).toContain("T:Rev5 Established"); // linked app name
+    expect(Number(logRow.changed_by_id)).toBe(1);
+
+    // No app row was created — the linked app is untouched.
+    expect(await appBySlug("t-rev5-hold")).toHaveLength(1);
+
+    expect(consoleOut(log)).toContain(`${P}N`);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["submissions", "max"]]);
+  });
+
+  it("unknown app id → { ok:false, error:'not_found' }, submission untouched", async () => {
+    stubConsoleBackend();
+    const id = await subId(`${P}M`);
+
+    const res = await markSubmissionPublished(id, 999999999);
+    expect(res).toEqual({ ok: false, error: "not_found", message: expect.any(String) });
+
+    const [row] = await subRow(`${P}M`);
+    expect(row.status).toBe("pending");
+    expect(row.created_app_id).toBeNull();
+    expect(await logsOf(`${P}M`)).toHaveLength(0);
+  });
+
+  it("rejected submission → { ok:false, error:'invalid_transition' } and no log row", async () => {
+    stubConsoleBackend();
+    const res = await markSubmissionPublished(await subId(`${P}K`), estAppId);
+    expect(res).toEqual({ ok: false, error: "invalid_transition", message: expect.any(String) });
+    expect(await logsOf(`${P}K`)).toHaveLength(0);
+  });
+
+  it("approved (createdAppId set) → { ok:false, error:'invalid_transition' }", async () => {
+    stubConsoleBackend();
+    const res = await markSubmissionPublished(await subId(`${P}L`), estAppId);
+    expect(res).toEqual({ ok: false, error: "invalid_transition", message: expect.any(String) });
+  });
+
+  it("unknown submission id → { ok:false, error:'not_found' }", async () => {
+    stubConsoleBackend();
+    const res = await markSubmissionPublished(999999999, estAppId);
+    expect(res).toEqual({ ok: false, error: "not_found", message: expect.any(String) });
+  });
+
+  it("rejectSubmission refuses a published submission (terminal status)", async () => {
+    stubConsoleBackend();
+    // ${P}N was flipped to published by the first test in this describe.
+    const res = await rejectSubmission(await subId(`${P}N`), "late reject");
+    expect(res).toEqual({ ok: false, error: "invalid_transition", message: expect.any(String) });
+    const [row] = await subRow(`${P}N`);
+    expect(row.status).toBe("published");
+    expect(row.rejection_reason).toBe("");
   });
 });

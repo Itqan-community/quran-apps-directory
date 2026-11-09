@@ -7,6 +7,7 @@ import {
   getDashboardCounts,
   getAllCategories,
   getAllDevelopers,
+  listLinkableApps,
 } from "@/lib/repo/admin";
 import {
   getViewsPerDay30d,
@@ -361,9 +362,21 @@ describe("getDashboardCounts", () => {
       subsUnderReview: 1,
       subsInfoRequested: 1,
       subsApproved: 1,
+      subsPublished: 0,
       subsRejected: 1,
       views30d: VIEW_SEEDS.length,
     });
+  });
+});
+
+describe("listLinkableApps", () => {
+  it("lists published apps only, with id/nameEn/nameAr for the mark-as-published picker", async () => {
+    const res = await listLinkableApps();
+    const fixtureRows = res.filter((a) => a.nameEn.startsWith("T:Admin"));
+    // draft (t-a-2) and archived (t-a-3) are excluded
+    expect(fixtureRows).toEqual([
+      { id: appIds["t-a-1"], nameEn: "T:Admin App 1", nameAr: "ت:تطبيق أ" },
+    ]);
   });
 });
 

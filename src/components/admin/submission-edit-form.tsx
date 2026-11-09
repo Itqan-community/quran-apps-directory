@@ -101,8 +101,8 @@ function initialForm(detail: SubmissionDetail): SubmissionEditInput {
 
 /**
  * Launcher for the in-place edit modal on the submission review page.
- * Locked once the submission is decided (approved/rejected) or an app was
- * already created from it.
+ * Locked once the submission is decided (approved/published/rejected) or an
+ * app was already created from it.
  */
 export function SubmissionEditLauncher({
   detail,
@@ -115,6 +115,7 @@ export function SubmissionEditLauncher({
 
   const locked =
     detail.status === "approved" ||
+    detail.status === "published" ||
     detail.status === "rejected" ||
     detail.createdApp !== null;
   const lockTitle =

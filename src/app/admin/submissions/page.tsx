@@ -21,6 +21,7 @@ const STATUS_TABS: { value: string; label: string; countKey: keyof DashboardCoun
   { value: "under_review", label: "قيد المراجعة", countKey: "subsUnderReview" },
   { value: "info_requested", label: "طلب معلومات", countKey: "subsInfoRequested" },
   { value: "approved", label: "تمت الموافقة", countKey: "subsApproved" },
+  { value: "published", label: "منشور مسبقاً", countKey: "subsPublished" },
   { value: "rejected", label: "مرفوض", countKey: "subsRejected" },
 ];
 
@@ -56,7 +57,7 @@ function firstString(v: string | string[] | undefined): string {
   return typeof v === "string" ? v : "";
 }
 
-/** URL shape (binding): ?status={5 statuses|all}&q=&page= — absent status = "all". */
+/** URL shape (binding): ?status={6 statuses|all}&q=&page= — absent status = "all". */
 function normalizeStatus(raw: string): string {
   return STATUS_TABS.some((t) => t.value === raw) ? raw : "all";
 }

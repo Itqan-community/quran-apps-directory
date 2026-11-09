@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   approveSubmission,
+  markSubmissionPublished,
   markUnderReview,
   rejectSubmission,
   requestInfo,
   saveAdminNotes,
   type ReviewResult,
 } from "@/lib/actions/admin-submissions";
+import type { LinkableAppOption } from "@/lib/repo/admin";
 
 const CONFIRM_APPROVE = "سيتم إنشاء التطبيق ونشره في الدليل. هل تريد المتابعة؟";
 
@@ -42,30 +44,37 @@ const btnGhost =
   "rounded-app border border-border bg-surface px-3 py-1.5 text-sm text-text transition hover:bg-primary/10 disabled:opacity-50";
 
 /** Sticky top action bar for one submission: buttons render per the CURRENT status
- * (old admin visibility rules); reject/info-request expand inline forms. */
+ * (old admin visibility rules); reject/info-request/published expand inline forms. */
 export default function SubmissionActions({
   submissionId,
   status,
   hasCreatedApp,
+  linkableApps,
 }: {
   submissionId: number;
   status: string;
   hasCreatedApp: boolean;
+  linkableApps: LinkableAppOption[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openForm, setOpenForm] = useState<"reject" | "info" | null>(null);
+  const [openForm, setOpenForm] = useState<"reject" | "info" | "publish" | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
+  const [appId, setAppId] = useState("");
 
   // Old admin visibility rules (binding).
   const canApprove =
     ["pending", "under_review", "info_requested"].includes(status) && !hasCreatedApp;
-  const canReject = status !== "approved" && status !== "rejected";
+  const canReject =
+    !["approved", "published", "rejected"].includes(status);
   const canRequestInfo = ["pending", "under_review"].includes(status);
   const canUnderReview = status === "pending";
-  const anyButton = canApprove || canReject || canRequestInfo || canUnderReview;
+  const canMarkPublished =
+    ["pending", "under_review", "info_requested"].includes(status) && !hasCreatedApp;
+  const anyButton =
+    canApprove || canReject || canRequestInfo || canUnderReview || canMarkPublished;
 
   async function run(action: () => Promise<ReviewResult>, after?: (result: OkResult) => void) {
     setBusy(true);
@@ -87,7 +96,7 @@ export default function SubmissionActions({
     }
   }
 
-  function toggleForm(kind: "reject" | "info") {
+  function toggleForm(kind: "reject" | "info" | "publish") {
     setError(null);
     setOpenForm((cur) => (cur === kind ? null : kind));
   }
@@ -145,6 +154,17 @@ export default function SubmissionActions({
             className="rounded-app border border-red-300 px-3 py-1.5 text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-50"
           >
             رفض
+          </button>
+        )}
+        {canMarkPublished && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => toggleForm("publish")}
+            aria-expanded={openForm === "publish"}
+            className="rounded-app border border-cyan-300 px-3 py-1.5 text-sm text-cyan-700 transition hover:bg-cyan-50 disabled:opacity-50"
+          >
+            منشور مسبقاً
           </button>
         )}
         {busy && <span className="text-xs text-text-secondary">جارٍ التنفيذ…</span>}
@@ -216,6 +236,49 @@ export default function SubmissionActions({
           </div>
         </form>
       )}
+
+        {openForm === "publish" && (
+          <form
+            className="mt-3 flex flex-col gap-2 border-t border-border pt-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const id = Number(appId);
+              if (id > 0) void run(() => markSubmissionPublished(submissionId, id));
+            }}
+          >
+            <label className="text-xs font-bold text-text-secondary" htmlFor="publish-app">
+              التطبيق الموجود في الدليل (سيُرسل إشعار لمقدم الطلب بأن تطبيقه منشور مسبقاً)
+            </label>
+            <select
+              id="publish-app"
+              required
+              value={appId}
+              onChange={(e) => setAppId(e.target.value)}
+              disabled={busy}
+              className={inputCls}
+            >
+              <option value="" disabled>
+                اختر التطبيق المنشور…
+              </option>
+              {linkableApps.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nameEn} — {a.nameAr}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-text-secondary">
+              لا يتم إنشاء تطبيق جديد؛ يُربط الطلب بالقائمة الحالية وتُغلق دورة الطلب.
+            </p>
+            <div className="flex gap-2">
+              <button type="submit" disabled={busy || !appId} className={btnPrimary}>
+                تأكيد: منشور مسبقاً
+              </button>
+              <button type="button" disabled={busy} onClick={() => toggleForm("publish")} className={btnGhost}>
+                إلغاء
+              </button>
+            </div>
+          </form>
+        )}
 
       {error && <div className="mt-3"><ErrorAlert message={error} onClose={() => setError(null)} /></div>}
     </div>

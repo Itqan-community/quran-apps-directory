@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -26,6 +26,7 @@ import {
 import {
   sendInfoRequested,
   sendSubmissionApproved,
+  sendSubmissionPublished,
   sendSubmissionRejected,
   sendSubmissionUnderReview,
   type EmailSubmission,
@@ -328,7 +329,7 @@ export async function approveSubmission(id: number): Promise<ReviewResult> {
   return invalidTransitionResult("لا يمكن الموافقة على هذا الطلب في حالته الحالية.");
 }
 
-/** reject: set reason, reviewed fields, log, email rejected; not approved/rejected → rejected. */
+/** reject: set reason, reviewed fields, log, email rejected; not approved/published/rejected → rejected. */
 export async function rejectSubmission(id: number, reason: string): Promise<ReviewResult> {
   const session = await requireAdmin();
   const userId = adminUserId(session);
@@ -338,7 +339,7 @@ export async function rejectSubmission(id: number, reason: string): Promise<Revi
     outcome = await db.transaction(async (tx) => {
       const sub = await lockSubmission(tx, id);
       if (!sub) return { kind: "not_found" as const };
-      if (sub.status === "approved" || sub.status === "rejected") {
+      if (["approved", "published", "rejected"].includes(sub.status)) {
         return { kind: "invalid_transition" as const };
       }
       await tx
@@ -471,12 +472,87 @@ export async function markUnderReview(id: number): Promise<ReviewResult> {
   return { ok: false, error: "db", message: outcome.message };
 }
 
+/**
+ * markSubmissionPublished: the admin found the submitted app already listed in
+ * the directory. Instead of approving (which would create a duplicate app
+ * row) or rejecting (the app is accepted, just already live), the submission
+ * links to the existing apps row and closes as terminal "published".
+ * The linked app itself is never modified.
+ */
+export async function markSubmissionPublished(id: number, appId: number): Promise<ReviewResult> {
+  const session = await requireAdmin();
+  const userId = adminUserId(session);
+
+  let outcome:
+    | Exclude<TxOutcome, { kind: "ok" } | { kind: "storage" }>
+    | { kind: "ok"; sub: AppSubmissionRow; appId: number; appSlug: string; appNameEn: string };
+  try {
+    outcome = await db.transaction(async (tx) => {
+      const sub = await lockSubmission(tx, id);
+      if (!sub) return { kind: "not_found" as const };
+      if (
+        sub.createdAppId !== null ||
+        !["pending", "under_review", "info_requested"].includes(sub.status)
+      ) {
+        return { kind: "invalid_transition" as const };
+      }
+      // Target must be an existing published app — selection happens in the
+      // admin UI, this is the write-time backstop.
+      const [app] = await tx
+        .select({ id: apps.id, slug: apps.slug, nameEn: apps.nameEn })
+        .from(apps)
+        .where(and(eq(apps.id, appId), eq(apps.status, "published")))
+        .limit(1);
+      if (!app) return { kind: "not_found" as const };
+
+      await tx
+        .update(appSubmissions)
+        .set({
+          status: "published",
+          createdAppId: app.id,
+          reviewedById: userId,
+          reviewedAt: sql`now()`,
+        })
+        .where(eq(appSubmissions.id, sub.id));
+
+      await tx.insert(submissionStatusLogs).values({
+        submissionId: sub.id,
+        fromStatus: sub.status,
+        toStatus: "published",
+        changedById: userId,
+        notes: `تم تحديد الطلب منشورًا مسبقًا وربطه بالتطبيق: ${app.nameEn}`,
+      });
+
+      return { kind: "ok" as const, sub, appId: app.id, appSlug: app.slug, appNameEn: app.nameEn };
+    });
+  } catch (e) {
+    console.error("markSubmissionPublished error", e);
+    outcome = { kind: "db", message: "تعذر تحديد الطلب منشورًا: خطأ في قاعدة البيانات." };
+  }
+
+  if (outcome.kind === "ok") {
+    try {
+      await sendSubmissionPublished({
+        ...emailData(outcome.sub),
+        createdAppSlug: outcome.appSlug,
+        createdAppId: outcome.appId,
+      });
+    } catch (e) {
+      console.error("published email failed", e);
+    }
+    revalidateTag("submissions", "max");
+    return okResult();
+  }
+  if (outcome.kind === "not_found") return notFoundResult();
+  if (outcome.kind === "invalid_transition")
+    return invalidTransitionResult("لا يمكن تحديد هذا الطلب منشورًا في حالته الحالية.");
+  return { ok: false, error: "db", message: outcome.message };
+}
+
 export type EditSubmissionResult =
   | { ok: true }
   | { ok: false; error: "validation"; fieldErrors: Record<string, string[]> }
-  | { ok: false; error: "not_found" | "invalid_transition" | "db"; message: string };
-
-/**
+  | { ok: false; error: "not_found" | "invalid_transition" | "db"; message: string };/**
  * Admin in-place edit of an open submission's content fields. Identity fields
  * (submitter_*) are locked by the schema and never written; the status is
  * untouched; every save appends one audit-log row (from_status = to_status).

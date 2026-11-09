@@ -292,6 +292,7 @@ export type DashboardCounts = {
   subsUnderReview: number;
   subsInfoRequested: number;
   subsApproved: number;
+  subsPublished: number;
   subsRejected: number;
   views30d: number;
 };
@@ -304,6 +305,7 @@ type DashboardRow = {
   subs_under_review: number;
   subs_info_requested: number;
   subs_approved: number;
+  subs_published: number;
   subs_rejected: number;
   views_30d: number;
 };
@@ -322,6 +324,7 @@ export async function getDashboardCounts(): Promise<DashboardCounts> {
       coalesce((SELECT n FROM s WHERE status = 'under_review'), 0)   AS subs_under_review,
       coalesce((SELECT n FROM s WHERE status = 'info_requested'), 0) AS subs_info_requested,
       coalesce((SELECT n FROM s WHERE status = 'approved'), 0)       AS subs_approved,
+      coalesce((SELECT n FROM s WHERE status = 'published'), 0)      AS subs_published,
       coalesce((SELECT n FROM s WHERE status = 'rejected'), 0)       AS subs_rejected,
       (SELECT count(*)::int FROM app_view_events WHERE viewed_at > now() - interval '30 days') AS views_30d
   `);
@@ -333,9 +336,27 @@ export async function getDashboardCounts(): Promise<DashboardCounts> {
     subsUnderReview: row.subs_under_review,
     subsInfoRequested: row.subs_info_requested,
     subsApproved: row.subs_approved,
+    subsPublished: row.subs_published,
     subsRejected: row.subs_rejected,
     views30d: row.views_30d,
   };
+}
+
+export type LinkableAppOption = { id: number; nameEn: string; nameAr: string };
+
+/**
+ * Published apps for the submission "mark as published" picker — the admin
+ * links a submission to an app that is ALREADY listed instead of approving
+ * a duplicate. Drafts/archives are excluded: linking to them would leave
+ * the submitter tracking a non-public listing.
+ */
+export async function listLinkableApps(): Promise<LinkableAppOption[]> {
+  return db
+    .select({ id: apps.id, nameEn: apps.nameEn, nameAr: apps.nameAr })
+    .from(apps)
+    .where(eq(apps.status, "published"))
+    .orderBy(asc(apps.nameEn))
+    .limit(500);
 }
 
 // ---------------------------------------------------------------------------
