@@ -342,7 +342,12 @@ export async function getDashboardCounts(): Promise<DashboardCounts> {
   };
 }
 
-export type LinkableAppOption = { id: number; nameEn: string; nameAr: string };
+export type LinkableAppOption = {
+  id: number;
+  nameEn: string;
+  nameAr: string;
+  iconUrl: string | null;
+};
 
 /**
  * Published apps for the submission "mark as published" picker — the admin
@@ -352,7 +357,12 @@ export type LinkableAppOption = { id: number; nameEn: string; nameAr: string };
  */
 export async function listLinkableApps(): Promise<LinkableAppOption[]> {
   return db
-    .select({ id: apps.id, nameEn: apps.nameEn, nameAr: apps.nameAr })
+    .select({
+      id: apps.id,
+      nameEn: apps.nameEn,
+      nameAr: apps.nameAr,
+      iconUrl: apps.applicationIcon,
+    })
     .from(apps)
     .where(eq(apps.status, "published"))
     .orderBy(asc(apps.nameEn))

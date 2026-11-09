@@ -370,12 +370,17 @@ describe("getDashboardCounts", () => {
 });
 
 describe("listLinkableApps", () => {
-  it("lists published apps only, with id/nameEn/nameAr for the mark-as-published picker", async () => {
+  it("lists published apps only, with id/nameEn/nameAr/iconUrl for the mark-as-published picker", async () => {
     const res = await listLinkableApps();
     const fixtureRows = res.filter((a) => a.nameEn.startsWith("T:Admin"));
     // draft (t-a-2) and archived (t-a-3) are excluded
     expect(fixtureRows).toEqual([
-      { id: appIds["t-a-1"], nameEn: "T:Admin App 1", nameAr: "ت:تطبيق أ" },
+      {
+        id: appIds["t-a-1"],
+        nameEn: "T:Admin App 1",
+        nameAr: "ت:تطبيق أ",
+        iconUrl: "i1.png",
+      },
     ]);
   });
 });
