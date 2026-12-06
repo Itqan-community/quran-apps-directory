@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # Sourced by the official nginx image's entrypoint (scripts in
 # /docker-entrypoint.d/*.sh are executed on container start).
 # First-boot chicken-and-egg fix: if no Letsencrypt cert exists for the fixed

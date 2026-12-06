@@ -56,7 +56,7 @@ services:
       retries: 3
 
   nginx:
-    image: nginx:bookworm
+    image: nginx:1.30.7-alpine
     depends_on:
       app:
         condition: service_started
