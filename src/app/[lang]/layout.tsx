@@ -6,6 +6,7 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { isLocale, LOCALES } from "@/lib/i18n";
 import { defaultOgImages, defaultTwitterImages } from "@/lib/seo/metadata";
 import { ThemeProvider } from "@/components/theme-provider";
+import { GoogleAnalytics } from "@/components/site/google-analytics";
 import "../globals.css";
 
 const expoArabic = localFont({
@@ -70,6 +71,7 @@ export default async function LangLayout({
               can ship its own footer (matches old hideFooter behavior). */}
           <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
         </ThemeProvider>
+        <GoogleAnalytics />
       </body>
     </html>
   );

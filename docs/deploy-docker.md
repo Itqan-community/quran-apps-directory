@@ -37,6 +37,8 @@ cp .env.prod.example .env.prod
 # … fill .env.prod (see the comments in the file):
 #   DOMAIN, CF_DNS_API_TOKEN, ACME_EMAIL, DATABASE_URL (managed, pgvector!),
 #   NEXT_PUBLIC_SITE_URL/AUTH_URL (https://<your-domain>), auth, R2, SMTP, AI vars.
+#   NEXT_PUBLIC_GA_ID enables Google Analytics 4 (optional, measurement ID);
+#   it is a build arg — changing it requires a rebuild, not just a restart.
 #   R2_PUBLIC_URL is both runtime and build-time (next.config bakes
 #   images.remotePatterns): use the bucket's public base, no bucket path, and
 #   rebuild when it changes.

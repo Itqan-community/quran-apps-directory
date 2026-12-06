@@ -36,6 +36,8 @@ services:
         PROVISION_DB: ${PROVISION_DB:-0}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        # GA4 measurement ID — inlined into the client bundle; empty disables GA.
+        NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
         # next.config.ts bakes images.remotePatterns at build time; without
         # this the app rejects the bucket's public host with
         # `"url" parameter is not allowed`.

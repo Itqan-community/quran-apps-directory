@@ -29,6 +29,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SENTRY_DSN
+# GA4 measurement ID — inlined into the client bundle at build time; empty
+# disables analytics (see src/components/site/google-analytics.tsx).
+ARG NEXT_PUBLIC_GA_ID
 ARG DATABASE_URL
 # Build-time only: next.config.ts reads R2_PUBLIC_URL to allow the bucket's
 # public host in images.remotePatterns. Without it the standalone server
@@ -41,6 +44,7 @@ ARG PROVISION_DB=0
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
+    NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID \
     R2_PUBLIC_URL=$R2_PUBLIC_URL \
     DATABASE_URL=$DATABASE_URL
 RUN if [ "$PROVISION_DB" = "1" ]; then \
