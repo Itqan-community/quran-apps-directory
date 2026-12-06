@@ -24,7 +24,7 @@ The database is a **managed Postgres** — it is *not* part of the compose stack
 |---|---|
 | `Dockerfile` | Multi-stage build → Next.js standalone runner (non-root, `/health` healthcheck) |
 | `docker-compose.prod.yml` | `app` + `nginx` (80/443) + `certbot` (issue + renew loop) |
-| `nginx/default.conf` | Static config (`server_name _`, no templating); upstream `app:3000`, TLS from `certbot/letsencrypt` |
+| `nginx/default.conf` | Static config (no templating; the 443 block names the served domains, `:80` stays a catch-all); upstream `app:3000`, TLS from `certbot/letsencrypt` |
 | `nginx/self-signed-cert.sh` | First-boot self-signed pair (fixed cert name `app`) so 443 binds before the real cert exists |
 | `certbot/Dockerfile` + `entrypoint.sh` | `certbot/dns-cloudflare` + docker CLI; generates `cloudflare.ini` from `CF_DNS_API_TOKEN`, issues (cert name `app`), reloads nginx, renews every 12 h |
 | `certbot/letsencrypt/` | Generated certificate store, bind-mounted into nginx + certbot (git-ignored — delete to force a fresh issue) |
