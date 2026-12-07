@@ -8,6 +8,8 @@ if (dsn) {
     tracesSampleRate: 0.1,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1.0,
+    // Privacy-safe defaults: maskAllText, maskAllInputs, blockAllMedia.
+    integrations: [Sentry.replayIntegration()],
   });
 }
 

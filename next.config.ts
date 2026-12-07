@@ -55,6 +55,10 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Browser SDK posts envelopes to /sentry-tunnel (src/app/sentry-tunnel/route.ts)
+  // instead of ingest.sentry.io — survives ad-blockers. The route is excluded
+  // from the proxy matcher; the handler only accepts the server SDK's DSN.
+  tunnelRoute: "/sentry-tunnel",
   telemetry: false,
   silent: true,
   sourcemaps: { disable: true },
