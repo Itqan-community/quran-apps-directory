@@ -137,6 +137,15 @@
   flex-direction: row-reverse;
 }
 
+@media (max-width: 768px) {
+  /* The RTL rule above has higher specificity than the plain .hero-container
+     mobile rule, so without this override the hero never stacks on mobile
+     for Arabic and the stats column gets squeezed (text cropped). */
+  [dir="rtl"] .hero-container {
+    flex-direction: column;
+  }
+}
+
 [dir="rtl"] .hero-container.hero-stacked {
   flex-direction: column;
   align-items: flex-end;
@@ -303,6 +312,7 @@
   .hero-stats {
     width: 100%;
     justify-content: space-around;
+    flex-wrap: wrap;
   }
 }
 
@@ -436,8 +446,10 @@
 
 @media (max-width: 992px) {
   .details-side {
+    /* No align-items override here: `flex-start` makes the side blocks
+       shrink to content width on mobile (dev card collapses to ~141px).
+       Default stretch keeps every block full-width. */
     width: 100%;
-    align-items: flex-start;
   }
 }
 
