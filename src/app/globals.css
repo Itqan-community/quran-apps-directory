@@ -2402,6 +2402,9 @@ body {
 
 .card-actions {
   display: flex;
+  /* nowrap buttons (min-width:auto) blow past narrow 2-col grid tracks on
+     ultra-narrow screens (<~322px); wrap instead of overflowing the card. */
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: auto;
 }

@@ -35,7 +35,14 @@ export function Pagination({
   }
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   return (
-    <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+    // flex-wrap: with enough pages (and Prev/Next labels) the row is wider
+    // than a narrow viewport; nowrap + justify-center then splits the
+    // overflow to BOTH sides (RTL: one side goes to negative x), which makes
+    // the whole document pan horizontally on mobile. Wrapping keeps it inside.
+    <nav
+      className="mt-8 flex flex-wrap items-center justify-center gap-2"
+      aria-label="Pagination"
+    >
       {page > 1 && (
         <Link href={href(page - 1)} className="rounded-app border border-border px-3 py-1.5 text-sm">
           {lang === "ar" ? "السابق" : "Prev"}
