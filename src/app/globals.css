@@ -133,6 +133,10 @@
 
 html {
   background: var(--bg-color);
+  /* iOS Safari ignores user-scalable=no; manipulation removes the 300ms
+     double-tap-zoom delay and double-tap zoom on taps (pinch remains —
+     browsers never let a page disable it). */
+  touch-action: manipulation;
 }
 
 body {

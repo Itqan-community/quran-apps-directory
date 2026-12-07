@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import localFont from "next/font/local";
 import { NextIntlClientProvider } from "next-intl";
@@ -18,6 +18,17 @@ const expoArabic = localFont({
   variable: "--font-expo",
   display: "swap",
 });
+
+// Pin the scale: the app is fully responsive, so pinch/double-tap zoom only
+// causes accidental layout jumps on mobile. NOTE: iOS Safari ignores
+// user-scalable=no (accessibility); touch-action: manipulation in globals.css
+// kills double-tap zoom there as far as a page can.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export const metadata: Metadata = {
   title: {
