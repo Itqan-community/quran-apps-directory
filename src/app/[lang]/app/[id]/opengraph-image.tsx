@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getAppCached } from "@/lib/cache/apps";
 import { parseAppParam } from "@/lib/app-params";
 import { ogFonts } from "@/lib/services/og-fonts";
+import { iconToPngDataUrl } from "@/lib/services/og-icon";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -43,9 +44,7 @@ export default async function AppOgImage({
   const iconBuffer = await fetch(app.applicationIcon)
     .then((r) => r.arrayBuffer())
     .catch(() => null);
-  const iconDataUrl = iconBuffer
-    ? `data:image/png;base64,${Buffer.from(iconBuffer).toString("base64")}`
-    : null;
+  const iconDataUrl = iconBuffer ? await iconToPngDataUrl(new Uint8Array(iconBuffer)) : null;
   const isAr = (await params).lang === "ar";
   const name = isAr ? app.nameAr : app.nameEn;
 

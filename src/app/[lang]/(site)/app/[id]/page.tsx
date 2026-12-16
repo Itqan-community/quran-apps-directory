@@ -16,7 +16,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isAr = lang === "ar";
   const title = isAr ? app.nameAr : app.nameEn;
   const description = isAr ? app.shortDescriptionAr : app.shortDescriptionEn;
-  return pageMetadata(lang, `/app/${id}`, title, description, app.mainImageEn);
+  // Share previews come from the generated per-app card in opengraph-image.tsx.
+  // Any images set here override that file, which is how previews ended up
+  // showing the raw screenshot (the English one, even on Arabic pages).
+  const shareImage = `/${lang}/app/${id}/opengraph-image`;
+  return pageMetadata(lang, `/app/${id}`, title, description, shareImage);
 }
 
 function DetailSkeleton() {
